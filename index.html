@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Agent-fuel — 让 AI Agent 真正读懂你的数据</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --paper:#ffffff; --ink:#111827; --accent:#2563eb; --accent-hover:#1d4ed8;
+  --rule:#e5e7eb; --muted:#6b7280; --light:#f3f4f6; --surface-dark:#f1f5f9;
+  --surface-dark-2:#f3f4f6; --text-on-dark:#111827; --text-on-dark-muted:#6b7280;
+  --font:'Helvetica Neue',Helvetica,Arial,'PingFang SC','Microsoft YaHei',system-ui,-apple-system,sans-serif;
+  --max-w:1120px; --nav-h:64px
+}
+html{font-size:16px;scroll-behavior:smooth;-webkit-font-smoothing:antialiased}
+body{font-family:var(--font);background:var(--paper);color:var(--ink);line-height:1.6;font-weight:400}
+
+/* ── Nav ── */
+nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;height:var(--nav-h);padding:0 48px;background:rgba(255,255,255,0.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--rule)}
+.nav-logo{font-size:20px;font-weight:700;letter-spacing:-0.03em;color:var(--ink);text-decoration:none}
+.nav-logo span{font-weight:400;color:var(--muted)}
+.nav-links{display:flex;align-items:center;gap:4px}
+.nav-links a{text-decoration:none;font-size:13px;font-weight:500;color:var(--muted);padding:6px 14px;transition:color .2s;letter-spacing:0.02em}
+.nav-links a:hover{color:var(--ink)}
+.nav-cta{display:inline-flex;align-items:center;background:var(--accent);color:#fff!important;font-size:12px;font-weight:600;padding:7px 18px!important;transition:background .2s,transform .15s!important;letter-spacing:0.03em!important}
+.nav-cta:hover{background:var(--accent-hover)!important;transform:scale(0.96)}
+.nav-toggle{display:none;background:none;border:none;width:28px;height:28px;cursor:pointer;flex-direction:column;justify-content:center;gap:5px;padding:0}
+.nav-toggle span{display:block;height:2px;background:var(--ink);border-radius:1px;transition:all .25s}
+
+/* ── Section base ── */
+section{padding:100px 48px 110px}
+.section-inner{max-width:var(--max-w);margin:0 auto}
+.section-dark{background:var(--surface-dark);color:var(--text-on-dark)}
+.section-dark-2{background:var(--surface-dark-2);color:var(--text-on-dark)}
+
+/* ── Section headers ── */
+.section-label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px}
+.section-dark .section-label{color:var(--text-on-dark-muted)}
+.section-h2{font-size:36px;font-weight:700;letter-spacing:-0.03em;line-height:1.15;margin-bottom:14px}
+.section-dark .section-h2{color:var(--text-on-dark)}
+.section-desc{font-size:16px;color:var(--muted);max-width:620px;line-height:1.6;margin-bottom:48px}
+.section-dark .section-desc{color:var(--text-on-dark-muted)}
+
+/* ── Hero ── */
+.hero{padding:120px 48px 100px;background:var(--surface-dark);color:var(--text-on-dark);overflow:hidden}
+.hero-inner{max-width:var(--max-w);margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
+.hero h1{font-size:52px;font-weight:700;letter-spacing:-0.04em;line-height:1.05;margin-bottom:16px;color:#fff}
+.hero h1 .hl{color:var(--accent)}
+.hero .sub{font-size:18px;color:var(--text-on-dark-muted);max-width:500px;line-height:1.6;margin-bottom:32px}
+.hero-btns{display:flex;gap:12px;flex-wrap:wrap}
+.hero-btns a{text-decoration:none;font-size:14px;font-weight:600;padding:12px 28px;transition:all .2s;display:inline-flex;align-items:center;gap:6px}
+.hero-btn-primary{background:var(--accent);color:#fff}
+.hero-btn-primary:hover{background:var(--accent-hover);transform:scale(0.96)}
+.hero-btn-secondary{background:transparent;color:var(--text-on-dark);border:1px solid rgba(255,255,255,0.25)}
+.hero-btn-secondary:hover{border-color:rgba(255,255,255,0.6);transform:scale(0.96)}
+.hero-note{font-size:12px;color:var(--text-on-dark-muted);margin-top:16px}
+.hero-diagram{border-radius:12px;overflow:hidden;min-height:280px;box-shadow:0 8px 40px rgba(0,0,0,0.3)}
+
+/* ── Architecture diagram ── */
+.arch-diagram{
+  background:var(--surface-dark);border:1px solid rgba(255,255,255,0.08);
+  padding:32px 28px;border-radius:12px;
+  display:flex;flex-direction:column;gap:0;
+  font-family:var(--font);color:var(--text-on-dark);
+}
+.arch-layer{
+  background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);
+  border-radius:10px;padding:16px 20px;
+  transition:border-color .3s;
+}
+.arch-layer:hover{border-color:var(--accent)}
+.arch-layer-label{
+  font-size:10px;font-weight:600;text-transform:uppercase;
+  letter-spacing:0.08em;color:var(--text-on-dark-muted);margin-bottom:10px;
+}
+.arch-layer-items{display:flex;gap:10px;flex-wrap:wrap}
+.arch-item{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);
+  padding:8px 14px;font-size:13px;font-weight:500;
+  letter-spacing:0.01em;transition:border-color .25s,background .25s;
+}
+.arch-item:hover{border-color:var(--accent);background:rgba(204,0,0,0.08)}
+.arch-icon{font-size:14px;font-weight:700;color:var(--accent);font-family:monospace}
+.arch-layer-agents{border-color:rgba(255,255,255,0.1)}
+.arch-app{background:rgba(204,0,0,0.06);border-color:rgba(204,0,0,0.2)}
+.arch-app:hover{background:rgba(204,0,0,0.12);border-color:rgba(204,0,0,0.5)}
+.arch-app .arch-icon{font-size:16px}
+
+.arch-layer-core{
+  background:linear-gradient(135deg,rgba(204,0,0,0.15),rgba(204,0,0,0.06));
+  border:2px solid rgba(204,0,0,0.5);
+  padding:20px 24px;
+  position:relative;
+}
+.arch-layer-core::before{
+  content:'';
+  position:absolute;inset:-1px;
+  border:1px solid rgba(204,0,0,0.15);
+  border-radius:10px;
+  pointer-events:none;
+}
+.arch-core-title{
+  font-size:22px;font-weight:700;letter-spacing:-0.03em;
+  color:#fff;margin-bottom:2px;
+}
+.arch-core-tagline{
+  font-size:13px;font-weight:500;letter-spacing:0.06em;
+  color:rgba(255,255,255,0.55);margin-bottom:14px;
+  padding-bottom:12px;border-bottom:1px solid rgba(204,0,0,0.25);
+}
+.arch-core-items{display:flex;gap:8px;flex-wrap:wrap}
+.arch-core-items span{
+  font-size:13px;font-weight:600;padding:7px 16px;
+  background:rgba(204,0,0,0.25);color:#fff;
+  border:1px solid rgba(204,0,0,0.5);letter-spacing:0.02em;
+  transition:background .25s;
+}
+.arch-core-items span:hover{background:rgba(204,0,0,0.4)}
+
+.arch-arrows{
+  display:flex;justify-content:center;align-items:center;
+  gap:24px;padding:10px 0;font-size:12px;
+  color:var(--text-on-dark-muted);
+}
+.arch-arrow-icon{color:var(--accent);font-size:18px;font-weight:700}
+.arch-arrow-label{letter-spacing:0.04em;font-weight:600;color:rgba(255,255,255,0.7)}
+
+.arch-layer-data{border-color:rgba(255,255,255,0.06)}
+
+@media(max-width:768px){
+  .arch-diagram{padding:20px 16px}
+  .arch-layer-items{gap:8px}
+  .arch-item{padding:6px 10px;font-size:12px}
+  .arch-core-items{gap:6px}
+  .arch-core-items span{font-size:11px;padding:5px 10px}
+  .arch-core-tagline{font-size:12px;letter-spacing:0.04em;margin-bottom:10px;padding-bottom:8px}
+  .arch-arrows{gap:14px}
+}
+
+/* ── Logo bar ── */
+.logo-bar{padding:32px 48px;border-bottom:1px solid var(--rule)}
+.logo-bar-inner{max-width:var(--max-w);margin:0 auto;display:flex;align-items:center;justify-content:center;gap:40px;flex-wrap:wrap}
+.logo-bar-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;width:100%;text-align:center;margin-bottom:4px}
+.logo-placeholder{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 20px;background:var(--light);color:var(--muted);font-size:11px;letter-spacing:0.04em;border-radius:4px}
+
+/* ── Features grid (4 宫格) ── */
+.features-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:32px}
+.feature-card{text-align:left}
+.feature-icon{width:44px;height:44px;background:var(--light);display:flex;align-items:center;justify-content:center;margin-bottom:16px;font-size:18px;font-weight:700;color:var(--accent)}
+.feature-card h3{font-size:17px;font-weight:700;letter-spacing:-0.02em;margin-bottom:8px}
+.feature-card p{font-size:14px;color:var(--muted);line-height:1.6}
+
+/* ── Steps ── */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;position:relative}
+.steps::before{content:'';position:absolute;top:32px;left:calc(100%/6);right:calc(100%/6);height:1px;background:rgba(255,255,255,0.15)}
+.step-number{font-size:13px;font-weight:600;color:var(--accent);margin-bottom:8px;letter-spacing:0.04em}
+.step h3{font-size:18px;font-weight:700;margin-bottom:10px;letter-spacing:-0.02em}
+.step p{font-size:14px;color:var(--text-on-dark-muted);line-height:1.6}
+
+/* ── Pricing ── */
+.pricing-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;align-items:stretch}
+.pricing-card{background:var(--paper);border:1px solid var(--rule);padding:36px 32px;display:flex;flex-direction:column;transition:border-color .3s}
+.pricing-card:hover{border-color:var(--ink)}
+.pricing-card.featured{border-color:var(--accent);border-width:2px;position:relative}
+.pricing-card.featured::before{content:'推荐';position:absolute;top:-1px;right:24px;background:var(--accent);color:#fff;font-size:10px;font-weight:600;padding:3px 10px;letter-spacing:0.06em;text-transform:uppercase}
+.pricing-name{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--accent);margin-bottom:4px}
+.pricing-desc{font-size:14px;color:var(--muted);margin-bottom:20px;line-height:1.5}
+.pricing-price{font-size:36px;font-weight:700;letter-spacing:-0.03em;margin-bottom:4px}
+.pricing-price .unit{font-size:14px;font-weight:400;color:var(--muted);letter-spacing:0}
+.pricing-note{font-size:12px;color:var(--muted);margin-bottom:24px}
+.pricing-features{list-style:none;margin-bottom:28px;flex:1}
+.pricing-features li{font-size:14px;padding:6px 0;color:var(--ink);line-height:1.5}
+.pricing-features li::before{content:'→ ';color:var(--accent);font-weight:600}
+.pricing-btn{display:block;text-align:center;text-decoration:none;font-size:13px;font-weight:600;padding:10px 0;border:1px solid var(--ink);color:var(--ink);transition:all .2s}
+.pricing-btn:hover{background:var(--ink);color:var(--paper)}
+.pricing-btn-accent{background:var(--accent);border-color:var(--accent);color:#fff}
+.pricing-btn-accent:hover{background:var(--accent-hover);color:#fff}
+
+/* ── Cases grid ── */
+.cases-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.case-card{
+  background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);
+  border-radius:12px;padding:28px 24px;display:flex;flex-direction:column;
+  transition:border-color .3s;
+}
+.case-card:hover{border-color:rgba(204,0,0,0.4)}
+.case-header{margin-bottom:20px}
+.case-tag{
+  display:inline-block;font-size:10px;font-weight:600;text-transform:uppercase;
+  letter-spacing:0.08em;color:var(--accent);background:rgba(204,0,0,0.12);
+  padding:3px 10px;margin-bottom:10px;
+}
+.case-title{font-size:18px;font-weight:700;letter-spacing:-0.02em;margin-bottom:6px;color:#fff}
+.case-profile{font-size:13px;color:var(--text-on-dark-muted);line-height:1.5}
+.case-flow{flex:1;margin-bottom:20px}
+.case-step{margin-bottom:14px}
+.case-step:last-child{margin-bottom:0}
+.case-step-label{
+  display:inline-block;font-size:10px;font-weight:600;text-transform:uppercase;
+  letter-spacing:0.06em;color:var(--accent);margin-bottom:4px;
+}
+.case-step p{font-size:13px;color:var(--text-on-dark-muted);line-height:1.65}
+.case-metrics{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:12px;
+  padding-top:16px;border-top:1px solid rgba(255,255,255,0.08);
+}
+.case-metric{text-align:center}
+.case-metric-num{
+  display:block;font-size:20px;font-weight:700;color:var(--accent);
+  letter-spacing:-0.02em;margin-bottom:2px;
+}
+.case-metric-desc{font-size:11px;color:var(--text-on-dark-muted);letter-spacing:0.02em}
+
+/* ── Footer ── */
+footer{border-top:1px solid var(--rule);padding:48px 48px 32px}
+.footer-inner{max-width:var(--max-w);margin:0 auto;display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:40px}
+footer h4{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);margin-bottom:12px}
+footer a{display:block;font-size:13px;color:var(--muted);text-decoration:none;padding:3px 0;transition:color .2s}
+footer a:hover{color:var(--ink)}
+footer .brand{font-size:16px;font-weight:700;letter-spacing:-0.03em;margin-bottom:4px}
+footer .brand span{font-weight:400;color:var(--muted)}
+footer .tagline{font-size:13px;color:var(--muted);line-height:1.6;max-width:280px;margin-bottom:16px}
+.footer-bottom{max-width:var(--max-w);margin:32px auto 0;padding-top:20px;border-top:1px solid var(--rule);display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)}
+.footer-bottom-links{display:flex;gap:16px}
+.footer-bottom-links a{font-size:12px;color:var(--muted);text-decoration:none}
+.footer-bottom-links a:hover{color:var(--ink)}
+
+/* ── Scroll reveal animation ── */
+.reveal{opacity:0;transform:translateY(30px);transition:opacity .6s ease-out,transform .6s ease-out}
+.reveal.visible{opacity:1;transform:translateY(0)}
+.reveal-delay-1{transition-delay:.1s}
+.reveal-delay-2{transition-delay:.2s}
+.reveal-delay-3{transition-delay:.3s}
+
+/* ── Responsive ── */
+@media(max-width:1024px){
+  .hero-inner{grid-template-columns:1fr;gap:40px}
+  .hero h1{font-size:40px}
+  .features-grid{grid-template-columns:repeat(2,1fr);gap:28px}
+  .steps{grid-template-columns:1fr;gap:32px}
+  .steps::before{display:none}
+  .pricing-grid{grid-template-columns:1fr;max-width:480px;margin:0 auto}
+  .cases-grid{grid-template-columns:1fr;max-width:480px;margin:0 auto}
+  .footer-inner{grid-template-columns:1fr 1fr;gap:32px}
+}
+@media(max-width:768px){
+  section{padding:64px 24px 72px}
+  .hero{padding:80px 24px 64px}
+  .hero h1{font-size:32px}
+  .hero .sub{font-size:16px}
+  nav{padding:0 20px}
+  .nav-links a:not(.nav-cta){display:none}
+  .nav-toggle{display:flex}
+  .nav-mobile-open .nav-links a:not(.nav-cta){display:block;padding:12px 20px;border-bottom:1px solid var(--rule)}
+  .nav-mobile-open nav{flex-wrap:wrap;height:auto;padding-bottom:0}
+  .nav-mobile-open .nav-links{width:100%;flex-direction:column;align-items:stretch;padding:8px 0 16px;border-top:1px solid var(--rule);margin-top:12px}
+  .features-grid{grid-template-columns:1fr;gap:24px}
+  .section-h2{font-size:26px}
+  .pricing-card{padding:28px 24px}
+  .footer-inner{grid-template-columns:1fr;gap:28px}
+  .footer-bottom{flex-direction:column;gap:8px;text-align:center}
+  .logo-bar-inner{gap:20px}
+}
+@media(max-width:480px){
+  .hero h1{font-size:26px}
+  .hero-btns a{width:100%;justify-content:center}
+}
+
+/* ── Light theme overrides ── */
+.hero{background:#f1f5f9;color:#111827}
+.hero h1{color:#0f172a}
+.hero h1 .hl{color:var(--accent)}
+.hero .sub{color:#475569}
+.hero-btn-secondary{border-color:#cbd5e1;color:#334155}
+.hero-btn-secondary:hover{border-color:#64748b}
+.hero-note{color:#94a3b8}
+.section-dark{background:#f1f5f9;color:#111827}
+.section-dark .section-label{color:#6b7280}
+.section-dark .section-h2{color:#0f172a}
+.section-dark .section-desc{color:#6b7280}
+.section-dark-2{background:#f3f4f6;color:#111827}
+.step p{color:#475569}
+.steps::before{background:#cbd5e1}
+.arch-diagram{background:#e2e8f0;border-color:#cbd5e1}
+.arch-layer{background:rgba(0,0,0,0.03);border-color:#cbd5e1}
+.arch-layer:hover{border-color:var(--accent)}
+.arch-layer-label{color:#6b7280}
+.arch-item{background:rgba(0,0,0,0.04);border-color:#cbd5e1;color:#334155}
+.arch-item:hover{background:rgba(37,99,233,0.08);border-color:var(--accent)}
+.arch-icon{color:var(--accent)}
+.arch-layer-agents{border-color:#cbd5e1}
+.arch-app{background:rgba(37,99,233,0.06);border-color:rgba(37,99,233,0.2)}
+.arch-app:hover{background:rgba(37,99,233,0.12);border-color:rgba(37,99,233,0.5)}
+.arch-layer-core{background:linear-gradient(135deg,rgba(37,99,233,0.12),rgba(37,99,233,0.04));border-color:rgba(37,99,233,0.4)}
+.arch-layer-core::before{border-color:rgba(37,99,233,0.15)}
+.arch-core-title{color:#0f172a}
+.arch-core-tagline{color:#6b7280;border-bottom-color:rgba(37,99,233,0.2)}
+.arch-core-items span{background:rgba(37,99,233,0.15);color:#1e40af;border-color:rgba(37,99,233,0.3)}
+.arch-core-items span:hover{background:rgba(37,99,233,0.25)}
+.arch-arrow-icon{color:var(--accent)}
+.arch-arrow-label{color:#475569}
+.arch-layer-data{border-color:#cbd5e1}
+.case-card{background:rgba(0,0,0,0.03);border-color:#cbd5e1}
+.case-card:hover{border-color:var(--accent)}
+.case-title{color:#0f172a}
+.case-profile{color:#6b7280}
+.case-step p{color:#475569}
+.case-metric-num{color:var(--accent)}
+.case-metric-desc{color:#6b7280}
+.case-metrics{border-top-color:#cbd5e1}
+.case-tag{background:rgba(37,99,233,0.1);color:var(--accent)}
+
+/* ── Mobile menu toggle ── */
+.nav-mobile-open .nav-toggle span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.nav-mobile-open .nav-toggle span:nth-child(2){opacity:0}
+.nav-mobile-open .nav-toggle span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════ NAV ═══════════════════════════ -->
+<nav id="nav">
+  <a href="#" class="nav-logo">Agent-<span>fuel</span></a>
+  <div class="nav-links">
+    <a href="#features">核心价值</a>
+    <a href="#steps">实施方案</a>
+    <a href="#pricing">定价</a>
+    <a href="#cases">案例演示</a>
+    <a href="#" class="nav-cta" onclick="document.getElementById('pricing').scrollIntoView({behavior:'smooth'})">咨询接入</a>
+  </div>
+  <button class="nav-toggle" onclick="document.getElementById('nav').classList.toggle('nav-mobile-open')" aria-label="菜单">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<!-- ═══════════════════════════ HERO ═══════════════════════════ -->
+<section class="hero" id="hero">
+<div class="hero-inner">
+  <div>
+    <h1>帮助企业<br>落地<span class="hl">AI 最后一公里</span></h1>
+    <p class="sub">自动为企业数据构建Agent Ready数据层，让AI更懂企业，可推理，可审计，可决策，帮助你优化现实业务问题。</p>
+    <div class="hero-btns">
+      <a href="#pricing" class="hero-btn-primary">咨询接入</a>
+      <a href="#steps" class="hero-btn-secondary">查看方案 →</a>
+    </div>
+    <p class="hero-note">* 免费构建Agent ready知识库</p>
+  </div>
+  <div class="hero-diagram">
+    <!-- HTML Architecture Diagram — 三层架构：Raw Data → Agent-Fuel → AI Agent -->
+    <div class="arch-diagram">
+      <!-- Top Layer: Enterprise AI Applications -->
+      <div class="arch-layer arch-layer-agents">
+        <div class="arch-layer-label">企业 AI 应用落地</div>
+        <div class="arch-layer-items">
+          <div class="arch-item arch-app">
+            <div class="arch-icon">📊</div>
+            <span>AI数据分析</span>
+          </div>
+          <div class="arch-item arch-app">
+            <div class="arch-icon">💬</div>
+            <span>AI营销/售后 客服</span>
+          </div>
+          <div class="arch-item arch-app">
+            <div class="arch-icon">📄</div>
+            <span>AI 法律合同审查</span>
+          </div>
+          <div class="arch-item arch-app">
+            <div class="arch-icon">🩺</div>
+            <span>AI 供应链智能采购</span>
+          </div>
+          <div class="arch-item arch-app">
+            <div class="arch-icon">🩺</div>
+            <span>解决企业全业务难题</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Arrows: 供检索 / 供理解 / 供执行 -->
+      <div class="arch-arrows arch-arrows-up">
+        <span class="arch-arrow-label">供检索</span>
+        <span class="arch-arrow-icon">↑</span>
+        <span class="arch-arrow-label">供理解</span>
+        <span class="arch-arrow-icon">↑</span>
+        <span class="arch-arrow-label">供执行</span>
+        <span class="arch-arrow-icon">↑</span>
+      </div>
+
+      <!-- Middle Layer: Agent-Fuel -->
+      <div class="arch-layer arch-layer-core">
+        <div class="arch-core-title">Agent-fuel</div>
+        <div class="arch-core-tagline">企业与 AI 沟通的可靠桥梁</div>
+        <div class="arch-core-items">
+          <span>数据语义</span>
+          <span>逻辑理解</span>
+          <span>知识关系</span>
+          <span>流程制度</span>
+          <span>权限控制</span>
+          <span>观测审计</span>
+          <span>衍生推理</span>
+          <span>自主决策</span>
+        </div>
+      </div>
+
+      <!-- Arrows: 自动提取 -->
+      <div class="arch-arrows arch-arrows-up">
+        <span class="arch-arrow-label">自动提取</span>
+        <span class="arch-arrow-icon">↑</span>
+        <span class="arch-arrow-label">自动提取</span>
+        <span class="arch-arrow-icon">↑</span>
+      </div>
+
+      <!-- Bottom Layer: Raw Data -->
+      <div class="arch-layer arch-layer-data">
+        <div class="arch-layer-label">Raw Data</div>
+        <div class="arch-layer-items">
+          <div class="arch-item">
+            <div class="arch-icon">◉</div>
+            <span>数据库</span>
+          </div>
+          <div class="arch-item">
+            <div class="arch-icon">◎</div>
+            <span>数据湖</span>
+          </div>
+          <div class="arch-item">
+            <div class="arch-icon">▥</div>
+            <span>ETL & BI</span>
+          </div>
+          <div class="arch-item">
+            <div class="arch-icon">▤</div>
+            <span>任何文档</span>
+          </div>
+          <div class="arch-item">
+            <div class="arch-icon">▷</div>
+            <span>图像 & 视频</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ═══════════════════════════ FEATURES ═══════════════════════════ -->
+<section id="features">
+<div class="section-inner">
+  <div class="section-label reveal">核心价值</div>
+  <h2 class="section-h2 reveal">为什么选择 Agent-fuel</h2>
+  <p class="section-desc reveal">彻底解决 Agent「看不懂企业数据」的核心难题，数据孤岛普遍？模型幻觉严重？AI不靠？可解释性差？</p>
+  <div class="features-grid">
+    <div class="feature-card reveal reveal-delay-1">
+      <div class="feature-icon">01</div>
+      <h3>零迁移成本</h3>
+      <p>无需改动企业原有数仓、数据库及文件系统，仅通过权限授权即可快速接入，避免大规模数据迁移带来的风险与成本。</p>
+    </div>
+    <div class="feature-card reveal reveal-delay-2">
+      <div class="feature-icon">02</div>
+      <h3>自动优化语义化知识库</h3>
+      <p>Agent 自动探索企业数据源，理解表结构、字段语义、关联关系，生成富含业务语义的标准化知识库。</p>
+    </div>
+    <div class="feature-card reveal reveal-delay-3">
+      <div class="feature-icon">03</div>
+      <h3>全场景适配</h3>
+      <p>支持关系型数据库、NoSQL、大数据数仓、办公文档、多模态数据，覆盖企业全部数据资产。</p>
+    </div>
+    <div class="feature-card reveal reveal-delay-1">
+      <div class="feature-icon">04</div>
+      <h3>业务仿真，主动决策</h3>
+      <p>构建企业数字孪生仿真系统，AI在可监测可审计，合规的生产环境下主动决策，帮助优化业务。</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ═══════════════════════════ STEPS ═══════════════════════════ -->
+<section class="section-dark" id="steps">
+<div class="section-inner">
+  <div class="section-label reveal">实施方案</div>
+  <h2 class="section-h2 reveal">三步完成 Agent Ready 部署</h2>
+  <p class="section-desc reveal">从数据源授权到 Agent 就绪，全程自动化，无需人工编写文档。</p>
+  <div class="steps">
+    <div class="step reveal reveal-delay-1">
+      <div class="step-number">STEP 01</div>
+      <h3>授权数据源</h3>
+      <p>授予 Agent-fuel 对应数据源的只读权限，支持批量配置，5 分钟内完成接入。不迁移、不修改、不影响原有业务。</p>
+    </div>
+    <div class="step reveal reveal-delay-2">
+      <div class="step-number">STEP 02</div>
+      <h3>Agent 自动探索</h3>
+      <p>LLM Agent 自主探索数据源，理解表结构、字段语义、关联关系，自动生成标准化语义化 Markdown 文档。</p>
+    </div>
+    <div class="step reveal reveal-delay-3">
+      <div class="step-number">STEP 03</div>
+      <h3>Agent Ready</h3>
+      <p>语义层通过标准接口开放给 AI Agent，Agent 可快速检索、理解企业数据全貌，实现智能问答与业务分析。</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ═══════════════════════════ PRICING ═══════════════════════════ -->
+<section id="pricing">
+<div class="section-inner" style="text-align:center">
+  <div class="section-label reveal">定价</div>
+  <h2 class="section-h2 reveal" style="text-align:center">选择适合你的方案</h2>
+  <p class="section-desc reveal" style="margin-left:auto;margin-right:auto;text-align:center">从免费接入到专属部署，灵活适配不同规模的企业需求。</p>
+  <div class="pricing-grid" style="text-align:left">
+    <div class="pricing-card reveal reveal-delay-1">
+      <div class="pricing-name">知识库接入</div>
+      <div class="pricing-price">免费 <span class="unit">/ 永久</span></div>
+      <div class="pricing-desc">企业知识库直接接入语义层，Agent 即刻可检索可理解。</div>
+      <ul class="pricing-features">
+        <li>支持 3 个数据源接入</li>
+        <li>标准语义化转换</li>
+        <li>基础检索接口</li>
+        <li>社区支持</li>
+      </ul>
+      <a href="#" class="pricing-btn pricing-btn-accent">立即免费接入</a>
+    </div>
+    <div class="pricing-card featured reveal reveal-delay-2">
+      <div class="pricing-name">专属工作流/Agent开发</div>
+      <div class="pricing-price">面议 <span class="unit">/ 每个工作流</span></div>
+      <div class="pricing-desc">一条完整的数据→语义→Agent 工作流，含部署、调试与交付。</div>
+      <ul class="pricing-features">
+        <li>不限数据源数量</li>
+        <li>全类型数据语义化</li>
+        <li>语义层动态同步</li>
+        <li>标准 API 接口</li>
+        <li>优先技术支持</li>
+      </ul>
+      <a href="#" class="pricing-btn pricing-btn-accent">立即购买</a>
+    </div>
+    <div class="pricing-card reveal reveal-delay-3">
+      <div class="pricing-name">专属大模型部署</div>
+      <div class="pricing-price">面议 <span class="unit">/ 每个模型</span></div>
+      <div class="pricing-desc">基于企业数据微调专属模型，不再依赖通用大模型API。</div>
+      <ul class="pricing-features">
+        <li>实现TOKEN自由</li>
+        <li>拥有企业专属大模型</li>
+        <li>私有化部署</li>
+        <li>数据永存本地，没泄露风险</li>
+      </ul>
+      <a href="#" class="pricing-btn">联系我们</a>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ═══════════════════════════ CASES ═══════════════════════════ -->
+<section class="section-dark-2" id="cases">
+<div class="section-inner">
+  <div class="section-label reveal">案例演示</div>
+  <h2 class="section-h2 reveal">Agent-fuel 在真实业务场景中的落地效果</h2>
+  <p class="section-desc reveal">从电商到制造再到财务，Agent-fuel 正在帮助不同行业解决数据到 Agent 最后一公里的落地难题。</p>
+  <div class="cases-grid">
+
+    <!-- Case 1: 电商订单管理 -->
+    <div class="case-card reveal reveal-delay-1">
+      <div class="case-header">
+        <span class="case-tag">电商</span>
+        <h3 class="case-title">订单管理优化</h3>
+        <p class="case-profile">某中型跨境电商 · 年订单量 200 万+</p>
+      </div>
+      <div class="case-flow">
+        <div class="case-step">
+          <span class="case-step-label">痛点</span>
+          <p>多平台订单数据分散在淘宝、亚马逊、Shopify 三个系统，客服无法实时查订单状态，退换货需人工切换系统，平均处理时长 8 分钟，客户投诉率持续上升。</p>
+        </div>
+        <div class="case-step">
+          <span class="case-step-label">方案</span>
+          <p>Agent-fuel 接入 3 个平台 API 与 ERP 数据库，语义层统一「订单」实体定义，Agent 可跨平台一次性检索完整订单信息。</p>
+        </div>
+      </div>
+      <div class="case-metrics">
+        <div class="case-metric">
+          <span class="case-metric-num">30 秒</span>
+          <span class="case-metric-desc">客服查询响应</span>
+        </div>
+        <div class="case-metric">
+          <span class="case-metric-num">65%</span>
+          <span class="case-metric-desc">退换货自动审批率</span>
+        </div>
+        <div class="case-metric">
+          <span class="case-metric-num">↑40%</span>
+          <span class="case-metric-desc">人效提升</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Case 2: 供应链库存优化 -->
+    <div class="case-card reveal reveal-delay-2">
+      <div class="case-header">
+        <span class="case-tag">制造业</span>
+        <h3 class="case-title">供应链库存优化</h3>
+        <p class="case-profile">某制造业企业 · SKU 5000+ · 3 个区域仓库</p>
+      </div>
+      <div class="case-flow">
+        <div class="case-step">
+          <span class="case-step-label">痛点</span>
+          <p>库存数据 T+1 更新导致缺货预警滞后，采购决策依赖经验判断，年度因缺货损失超 300 万元，积压库存占用资金超 800 万。</p>
+        </div>
+        <div class="case-step">
+          <span class="case-step-label">方案</span>
+          <p>Agent-fuel 实时同步 WMS 与 ERP 数据，语义层关联 SKU-供应商-历史销量，Agent 自动生成补货建议并预警滞销品。</p>
+        </div>
+      </div>
+      <div class="case-metrics">
+        <div class="case-metric">
+          <span class="case-metric-num">↓40%</span>
+          <span class="case-metric-desc">缺货率下降</span>
+        </div>
+        <div class="case-metric">
+          <span class="case-metric-num">↑25%</span>
+          <span class="case-metric-desc">库存周转率提升</span>
+        </div>
+        <div class="case-metric">
+          <span class="case-metric-num">4 小时</span>
+          <span class="case-metric-desc">采购决策周期</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Case 3: 会计公司合同审批 -->
+    <div class="case-card reveal reveal-delay-3">
+      <div class="case-header">
+        <span class="case-tag">财务</span>
+        <h3 class="case-title">合同审批优化</h3>
+        <p class="case-profile">某中型会计师事务所 · 年处理合同 3000+ 份</p>
+      </div>
+      <div class="case-flow">
+        <div class="case-step">
+          <span class="case-step-label">痛点</span>
+          <p>合同审核依赖资深会计师逐条比对，平均审批周期 5 天，风险条款遗漏率约 12%，人力成本高且难以规模化。</p>
+        </div>
+        <div class="case-step">
+          <span class="case-step-label">方案</span>
+          <p>Agent-fuel 接入合同管理系统与历史审批数据，语义层理解合同条款结构与风险模式，Agent 自动预审并标注高风险条款。</p>
+        </div>
+      </div>
+      <div class="case-metrics">
+        <div class="case-metric">
+          <span class="case-metric-num">1.5 天</span>
+          <span class="case-metric-desc">审批周期</span>
+        </div>
+        <div class="case-metric">
+          <span class="case-metric-num">98%</span>
+          <span class="case-metric-desc">风险条款识别率</span>
+        </div>
+        <div class="case-metric">
+          <span class="case-metric-num">×3</span>
+          <span class="case-metric-desc">人均处理量提升</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</section>
+
+<!-- ═══════════════════════════ FOOTER ═══════════════════════════ -->
+<footer>
+<div class="footer-inner">
+  <div>
+    <div class="brand">Agent-<span>fuel</span></div>
+    <p class="tagline">企业 Agent Ready 数据架构语义层产品 —— 让 AI Agent 真正读懂你的数据。</p>
+  </div>
+  <div>
+    <h4>产品</h4>
+    <a href="#features">核心价值</a>
+    <a href="#steps">实施方案</a>
+    <a href="#pricing">定价</a>
+    <a href="#cases">案例演示</a>
+  </div>
+  <div>
+    <h4>资源</h4>
+    <a href="#">技术文档</a>
+    <a href="#">API 参考</a>
+    <a href="#">博客</a>
+    <a href="#">GitHub</a>
+  </div>
+  <div>
+    <h4>联系我们</h4>
+    <a href="mailto:hi@agent-fuel.dev">hi@agent-fuel.dev</a>
+    <a href="#">产品反馈</a>
+    <a href="#">合作伙伴</a>
+  </div>
+</div>
+<div class="footer-bottom">
+  <span>&copy; 2026 Agent-fuel. All rights reserved.</span>
+  <div class="footer-bottom-links">
+    <a href="#">隐私协议</a>
+    <a href="#">服务条款</a>
+  </div>
+</div>
+</footer>
+
+<script>
+// ── Scroll reveal ──
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// ── Smooth scroll for anchor links ──
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    const id = a.getAttribute('href');
+    if (id === '#') return;
+    document.querySelector(id)?.scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('nav')?.classList.remove('nav-mobile-open');
+  });
+});
+</script>
+</body>
+</html>
